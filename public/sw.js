@@ -10,7 +10,7 @@
  *  - sw.js itself is served with no-cache by vercel.json, so browsers pick up a new worker promptly.
  * Bump CACHE to evict everything on the next activation.
  */
-const CACHE = 'bookvoice-shell-v3'
+const CACHE = 'bookvoice-shell-v4'
 
 self.addEventListener('install', () => self.skipWaiting())
 

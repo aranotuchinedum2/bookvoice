@@ -94,7 +94,17 @@ export default function Reader({ onBack }) {
     panel === null,
   )
 
-  if (!book || !chapter || !page) return null
+  if (!book || !chapter || !page) {
+    return (
+      <main className="mx-auto w-full max-w-xl px-5 py-16 text-center">
+        <h1 className="font-serif text-3xl font-bold">That book could not be opened.</h1>
+        <p className="mt-3 text-muted">It may not have finished importing. Go back and try again.</p>
+        <button onClick={onBack} className="mt-6 inline-flex min-h-12 items-center rounded-full bg-accent px-6 font-semibold text-accent-ink">
+          Back to library
+        </button>
+      </main>
+    )
+  }
   const first = pb.globalPage === 1
   const last = pb.globalPage === book.pageCount
   const iconBtn = 'grid size-11 place-items-center rounded-full hover:bg-soft'

@@ -53,7 +53,7 @@ export default function PlayerBar({ pb, expanded, onToggleExpanded, onBookmark, 
   const { status, chapter, page, pos, book, voice, rate, sleepEndsAt } = pb
   const active = status === 'playing' || status === 'loading'
   const left = useMinutesLeft(sleepEndsAt)
-  const voiceLabel = voice === 'browser' ? 'Browser voice' : `${KOKORO_KOKORO_VOICES.find((v) => v.id === voice)?.label || voice} (free AI)`
+  const voiceLabel = voice === 'browser' ? 'Browser voice' : `${KOKORO_VOICES.find((v) => v.id === voice)?.label || voice} (free AI)`
   const pageNo = pos.p + 1
   const pageTotal = chapter.pages.length
   const minsLeft = minutesRemaining(book, pos, rate)

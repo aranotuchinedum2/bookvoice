@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import Home from './components/Home.jsx'
 import Reader from './components/Reader.jsx'
+import ErrorBoundary from './components/ErrorBoundary.jsx'
 import MiniPlayer from './components/MiniPlayer.jsx'
 import { PlaybackProvider, usePlayback } from './hooks/playback.jsx'
 import { useMediaSession } from './hooks/useMediaSession.js'
@@ -32,7 +33,9 @@ function Shell() {
         Skip to content
       </a>
       {view === 'reader' && pb.book ? (
-        <Reader onBack={() => setView('home')} />
+        <ErrorBoundary key={pb.book.id} onBack={() => setView('home')}>
+          <Reader onBack={() => setView('home')} />
+        </ErrorBoundary>
       ) : (
         <>
           <Home onOpened={() => setView('reader')} />
