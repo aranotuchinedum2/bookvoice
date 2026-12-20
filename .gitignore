@@ -1,6 +1,8 @@
-node_modules/
-.env.local
-dist/
-.DS_Store
-*.local
+node_modules
+dist
+.env
+.env.*
+!.env.example
 .vercel
+*.log
+tmp
