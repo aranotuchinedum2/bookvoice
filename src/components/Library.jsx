@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { BookOpen, Trash2 } from 'lucide-react'
-import { listBooks, deleteBook, loadBook, getProgress, storageAvailable } from '../lib/storage/library.js'
-import { SAMPLE_ID } from '../data/sampleBook.js'
-import { buildSampleBook } from '../data/sample.js'
+import { listBooks, deleteBook, loadBook, storageAvailable } from '../lib/storage/library.js'
 
 const mb = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`)
 const when = (t) => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
@@ -59,13 +57,11 @@ function Card({ book, progress, onOpen, onDelete }) {
 
 export default function Library({ onOpen, refreshKey }) {
   const [books, setBooks] = useState(null)
-  const [sampleProgress, setSampleProgress] = useState(null)
   const [storageOk, setStorageOk] = useState(true)
 
   const refresh = useCallback(async () => {
     setStorageOk(await storageAvailable())
     setBooks(await listBooks())
-    setSampleProgress(await getProgress(SAMPLE_ID))
   }, [])
   useEffect(() => {
     refresh()
@@ -78,9 +74,10 @@ export default function Library({ onOpen, refreshKey }) {
   }
 
   if (!books) return null
+  if (books.length === 0 && storageOk) return null // keep home minimal until there is a book to resume
   return (
     <section aria-labelledby="lib-h" className="grid gap-3">
-      <h2 id="lib-h" className="text-xl font-semibold">
+      <h2 id="lib-h" className="text-base font-semibold">
         Your library
       </h2>
       {!storageOk && (
@@ -89,7 +86,6 @@ export default function Library({ onOpen, refreshKey }) {
         </p>
       )}
       <ul className="grid gap-3 sm:grid-cols-2">
-        <Card book={buildSampleBook()} progress={sampleProgress} onOpen={open} />
         {books.map((b) => (
           <Card
             key={b.id}
@@ -103,9 +99,6 @@ export default function Library({ onOpen, refreshKey }) {
           />
         ))}
       </ul>
-      {books.length === 0 && (
-        <p className="text-sm text-muted">Books you upload appear here with your exact position, so you can resume without uploading again.</p>
-      )}
     </section>
   )
 }

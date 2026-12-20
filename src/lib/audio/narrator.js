@@ -5,10 +5,10 @@
 //  * session: an integer bumped on every jump / voice change / stop. Every async continuation captures
 //             the session it started in and bails out if it no longer matches, so stale fetches, stale
 //             `ended` events and stale audio can never act on the current state.
-//  * engines: AiPlayer (OpenAI audio) or SpeechPlayer (browser voice). Same chunk plan, different limits.
+//  * engines: AiPlayer (Kokoro on-device audio) or SpeechPlayer (browser voice). Same chunk plan, different limits.
 //  * speed:   forwarded to exactly one place per engine (see aiPlayer.js / speechPlayer.js).
 import { tokenizePage } from '../text/tokenize.js'
-import { chunkPage, AI_CHUNK, SPEECH_CHUNK } from '../text/chunker.js'
+import { chunkPage, KOKORO_CHUNK, SPEECH_CHUNK } from '../text/chunker.js'
 import { AiPlayer } from './aiPlayer.js'
 import { SpeechPlayer, speechSupported } from './speechPlayer.js'
 
@@ -31,7 +31,7 @@ export class Narrator {
         this._setStatus('paused')
       }
     }
-    this.settings = { voice: 'nova', voiceURI: null, rate: 1, scope: 'book' }
+    this.settings = { voice: 'af_heart', voiceURI: null, rate: 1, scope: 'book' }
     this.session = 0
     this.status = 'idle' // idle | loading | playing | paused | error
     this.pos = { c: 0, p: 0, w: 0 }
@@ -223,7 +223,7 @@ export class Narrator {
 
   _extendPlan(minLen) {
     const book = this.getBook()
-    const limits = this.engine === 'ai' ? AI_CHUNK : SPEECH_CHUNK
+    const limits = this.engine === 'ai' ? KOKORO_CHUNK : SPEECH_CHUNK
     while (this.plan.length < minLen && !this.planEnd) {
       const cur = this.cursor
       const chapter = book?.chapters[cur.c]

@@ -41,8 +41,14 @@ describe('merged final smoke', () => {
     await act(async () => { await new Promise((r) => setTimeout(r, 50)) })
     const text = el.textContent
     expect(text).toContain('Listen to the sample book')
-    expect(text).toContain('never uploaded')
-    expect(text).toContain('Hear the voices first')
+    // Simplified home: no privacy/limits/voice-list sections.
+    expect(text).not.toContain('Your book stays on your device')
+    expect(text).not.toContain("What's free, and the limits")
+    expect(text).not.toContain('Hear the voices first')
+    // Voices are a dropdown, defaulting to a free Kokoro voice.
+    const picker = el.querySelector('#voice-picker')
+    expect(picker).not.toBeNull()
+    expect(picker.value).toBe('af_heart')
     const buttons = [...el.querySelectorAll('button')].map((b) => b.textContent)
     expect(buttons.some((b) => b.includes('sample book'))).toBe(true)
     // Header theme switch: lands on cream (light), switch off.

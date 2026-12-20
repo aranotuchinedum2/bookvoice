@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Bookmark, ChevronLeft, ChevronRight, ChevronUp, Highlighter, Loader2, Pause, Play, RotateCcw, RotateCw, Share2, SkipBack, SkipForward } from 'lucide-react'
-import { SPEED_STEPS, VOICES } from '../../shared/constants.js'
+import { SPEED_STEPS } from '../../shared/constants.js'
+import { KOKORO_VOICES } from '../lib/audio/voices.js'
 
 const SLEEP_OPTIONS = [15, 30, 60]
 
@@ -52,7 +53,7 @@ export default function PlayerBar({ pb, expanded, onToggleExpanded, onBookmark, 
   const { status, chapter, page, pos, book, voice, rate, sleepEndsAt } = pb
   const active = status === 'playing' || status === 'loading'
   const left = useMinutesLeft(sleepEndsAt)
-  const voiceLabel = voice === 'browser' ? 'Browser voice' : `${VOICES.find((v) => v.id === voice)?.label || voice} (AI)`
+  const voiceLabel = voice === 'browser' ? 'Browser voice' : `${KOKORO_KOKORO_VOICES.find((v) => v.id === voice)?.label || voice} (free AI)`
   const pageNo = pos.p + 1
   const pageTotal = chapter.pages.length
   const minsLeft = minutesRemaining(book, pos, rate)

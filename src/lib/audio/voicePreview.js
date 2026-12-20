@@ -1,9 +1,8 @@
-// Voice previews: the same public-domain sentence in every AI voice and in the free browser voice.
-// AI previews are cached for the session (a preview costs ~100 characters once per voice) and are
-// served through the "preview" scope, which the server only accepts for exactly this sentence.
+// Voice previews: the same public-domain sentence in the selected voice.
+// Kokoro previews are generated on the device and cached for the session.
 import { useSyncExternalStore } from 'react'
 import { PREVIEW_SENTENCE } from '../../../shared/constants.js'
-import { fetchSpeech } from '../api/ttsClient.js'
+import { synthesizeKokoro } from './kokoro.js'
 import { speechSupported } from './speechPlayer.js'
 
 let state = { loading: null, playing: null, error: null }
@@ -35,7 +34,7 @@ export function stopPreview() {
   set({ loading: null, playing: null })
 }
 
-/** Play (or stop, if already playing) the preview for `id` ("nova"... or "browser"). Call from a click handler. */
+/** Play (or stop, if already playing) the preview for `id` (a Kokoro voice id or "browser"). Call from a click handler. */
 export async function togglePreview(id, { browserVoiceURI = null } = {}) {
   if (state.loading === id || state.playing === id) return stopPreview()
   stopPreview()
@@ -62,7 +61,7 @@ export async function togglePreview(id, { browserVoiceURI = null } = {}) {
     let url = urls.get(id)
     if (!url) {
       ctrl = new AbortController()
-      url = URL.createObjectURL(await fetchSpeech({ text: PREVIEW_SENTENCE, voice: id, scope: 'preview', signal: ctrl.signal }))
+      url = URL.createObjectURL(await synthesizeKokoro({ text: PREVIEW_SENTENCE, voice: id, signal: ctrl.signal }))
       urls.set(id, url)
     }
     if (token !== seq) return

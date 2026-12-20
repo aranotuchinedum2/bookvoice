@@ -3,8 +3,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { Narrator } from '../lib/audio/narrator.js'
 import { speechSupported } from '../lib/audio/speechPlayer.js'
-import { fetchSpeech } from '../lib/api/ttsClient.js'
-import { ensureServerStatus, getServerStatus } from '../lib/api/serverStatus.js'
+import { synthesizeKokoro } from '../lib/audio/kokoro.js'
+import { validVoice, DEFAULT_VOICE } from '../lib/audio/voices.js'
 import { getSettings, updateSettings } from '../lib/storage/settings.js'
 import { getProgress, saveProgress, touchBook } from '../lib/storage/library.js'
 import { firstReadableChapter } from '../lib/text/chapters.js'
@@ -26,7 +26,7 @@ export function PlaybackProvider({ children }) {
   const [status, setStatus] = useState('idle')
   const [error, setError] = useState(null)
   const [notice, setNotice] = useState(null)
-  const [voice, setVoiceState] = useState('browser')
+  const [voice, setVoiceState] = useState(() => validVoice(getSettings().defaultVoice))
   const [voiceURI, setVoiceURI] = useState(null)
   const [rate, setRateState] = useState(1)
   const [sleepEndsAt, setSleepEndsAt] = useState(null)
@@ -39,7 +39,7 @@ export function PlaybackProvider({ children }) {
     narratorRef.current = new Narrator({
       getBook: () => bookRef.current,
       audio: new Audio(),
-      fetchAudio: fetchSpeech,
+      fetchAudio: synthesizeKokoro,
       events: {
         onStatus: setStatus,
         onPosition: setPos,
@@ -101,18 +101,13 @@ export function PlaybackProvider({ children }) {
   const openBook = useCallback(
     async (b) => {
       flush()
-      await ensureServerStatus()
       narrator.stop()
       const saved = await getProgress(b.id)
       const start = validPos(b, saved?.pos) || { c: firstReadableChapter(b.chapters), p: 0, w: 0 }
-      const server = getServerStatus()
       const prefs = getSettings()
-      let v = saved?.voice || prefs.defaultVoice || (server.aiEnabled ? 'nova' : 'browser')
-      let note = null
-      if (v !== 'browser' && !server.aiEnabled) {
-        v = 'browser'
-        note = 'AI voices are not available on this deployment right now, so BookVoice is using your free browser voice.'
-      }
+      // Kokoro voices are free/on-device; old saved OpenAI ids map to the default.
+      const v = validVoice(saved?.voice || prefs.defaultVoice || DEFAULT_VOICE)
+      const note = null
       const uri = saved?.voiceURI || prefs.browserVoiceURI || null
       const r = saved?.rate || 1
       let acc = 0

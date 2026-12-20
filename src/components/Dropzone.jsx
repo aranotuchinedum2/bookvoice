@@ -46,10 +46,7 @@ export default function Dropzone({ onFile, disabled }) {
           e.target.value = '' // allow choosing the same file again
         }}
       />
-      <p className="mx-auto mt-4 max-w-md text-xs text-muted">
-        Works with <strong>PDFs that have selectable text</strong> and <strong>DRM-free EPUBs</strong>. Scanned (image-only) PDFs and
-        DRM-protected books can’t be read aloud. Up to 150&nbsp;MB.
-      </p>
+      <p className="mx-auto mt-4 max-w-md text-xs text-muted">Selectable-text PDFs and DRM-free EPUBs, up to 150&nbsp;MB. Your file stays on this device.</p>
     </div>
   )
 }

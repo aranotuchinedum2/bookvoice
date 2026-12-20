@@ -1,7 +1,6 @@
 import { Minus, Plus } from 'lucide-react'
-import VoiceList from './VoiceList.jsx'
+import VoicePicker from './VoicePicker.jsx'
 import { useSettings, updateSettings } from '../lib/storage/settings.js'
-import { useServerStatus, remainingChars } from '../lib/api/serverStatus.js'
 import { useBrowserVoices } from '../hooks/useBrowserVoices.js'
 import { SHORTCUTS } from '../hooks/useKeyboardShortcuts.js'
 import { pickDefaultVoice } from '../lib/audio/speechPlayer.js'
@@ -44,17 +43,14 @@ const Seg = ({ options, value, onChange, label }) => (
 
 export default function SettingsPanel({ pb }) {
   const settings = useSettings()
-  const server = useServerStatus()
   const { supported, voices } = useBrowserVoices()
-  const scope = pb.book?.format === 'sample' ? 'sample' : 'book'
-  const left = remainingChars(scope)
   const selectedURI = pb.voiceURI || pickDefaultVoice(voices)?.voiceURI || ''
 
   return (
     <div>
       <Section title="Voice">
-        <VoiceList value={pb.voice} onSelect={pb.setVoice} onBeforePreview={pb.pause} browserVoiceURI={pb.voiceURI} />
-        {supported && (
+        <VoicePicker value={pb.voice} onSelect={pb.setVoice} onBeforePreview={pb.pause} browserVoiceURI={pb.voiceURI} />
+        {supported && pb.voice === 'browser' && (
           <label className="mt-3 block text-sm">
             <span className="mb-1 block font-medium">Device voice for the browser voice</span>
             <select
@@ -71,12 +67,6 @@ export default function SettingsPanel({ pb }) {
               ))}
             </select>
           </label>
-        )}
-        {server.aiEnabled && left != null && (
-          <p className="mt-3 rounded-xl bg-soft p-3 text-sm">
-            AI narration left today for {scope === 'sample' ? 'the sample book' : 'your books'}: <strong>{left.toLocaleString('en-US')}</strong> characters
-            (about {Math.round(left / 900)} min). Resets at midnight UTC. The browser voice is unlimited.
-          </p>
         )}
       </Section>
 
