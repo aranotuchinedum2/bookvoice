@@ -4,6 +4,7 @@ import Dropzone from './Dropzone.jsx'
 import ImportStatus from './ImportStatus.jsx'
 import Library from './Library.jsx'
 import VoiceList from './VoiceList.jsx'
+import ThemeSwitch from './ThemeSwitch.jsx'
 import { importBookFile } from '../lib/parsers/index.js'
 import { buildSampleBook } from '../data/sample.js'
 import { usePlayback } from '../hooks/playback.jsx'
@@ -68,11 +69,14 @@ export default function Home({ onOpened }) {
           </span>
           BookVoice
         </div>
-        {install && (
-          <button onClick={install} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line px-4 text-sm font-medium hover:bg-soft">
-            <Download size={16} aria-hidden="true" /> Install app
-          </button>
-        )}
+        <div className="flex items-center gap-2">
+          {install && (
+            <button onClick={install} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line px-3 text-sm font-medium hover:bg-soft sm:px-4">
+              <Download size={16} aria-hidden="true" /> Install app
+            </button>
+          )}
+          <ThemeSwitch />
+        </div>
       </header>
 
       <main id="main">

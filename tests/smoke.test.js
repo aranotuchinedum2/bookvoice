@@ -45,6 +45,10 @@ describe('merged final smoke', () => {
     expect(text).toContain('Hear the voices first')
     const buttons = [...el.querySelectorAll('button')].map((b) => b.textContent)
     expect(buttons.some((b) => b.includes('sample book'))).toBe(true)
+    // Header theme switch: lands on cream (light), switch off.
+    const themeSwitch = el.querySelector('[role="switch"][aria-label="Dark theme"]')
+    expect(themeSwitch).not.toBeNull()
+    expect(themeSwitch.getAttribute('aria-checked')).toBe('false')
     await act(async () => root.unmount())
   })
 })

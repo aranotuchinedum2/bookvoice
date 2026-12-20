@@ -9,6 +9,18 @@
       content="BookVoice reads your PDF or EPUB aloud with natural AI voices or your device's free voice. Your book is parsed in your browser and never uploaded."
     />
     <meta name="theme-color" content="#fdf6e3" />
+    <script>
+      // Land on the cream paper by default; only a saved explicit choice
+      // (header switch / Settings) changes it. Runs before paint so a
+      // returning dark-theme reader never sees a cream flash.
+      try {
+        var saved = JSON.parse(localStorage.getItem('bookvoice:settings:v2') || '{}')
+        if (saved.theme === 'dark' || saved.theme === 'sepia') {
+          document.documentElement.dataset.theme = saved.theme
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', saved.theme === 'dark' ? '#171c26' : '#f3e8d2')
+        }
+      } catch (e) {}
+    </script>
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/png" sizes="64x64" href="/icons/favicon-64.png" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />

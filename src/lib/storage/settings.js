@@ -4,10 +4,15 @@ import { useSyncExternalStore } from 'react'
 
 const KEY = 'bookvoice:settings:v2'
 
-const prefersDark = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-color-scheme: dark)').matches
+// Everyone lands on the cream paper first, whatever their device theme;
+// the header switch (or Settings) makes an explicit choice that persists.
+export const DEFAULT_THEME = 'light'
+
+/** The header switch is light/dark only; sepia stays a Settings choice. */
+export const toggledTheme = (theme) => (theme === 'dark' ? 'light' : 'dark')
 
 const defaults = () => ({
-  theme: prefersDark() ? 'dark' : 'light', // light | sepia | dark
+  theme: DEFAULT_THEME, // light | sepia | dark
   fontSize: 19, // px
   highlightMode: 'word', // word (word + sentence) | sentence | off
   defaultVoice: null, // null = decide from server availability on first use
