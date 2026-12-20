@@ -14,7 +14,7 @@
 import { sentenceIndexAt } from './tokenize.js'
 
 export const AI_CHUNK = { first: 240, rest: 650 } // legacy server-TTS chunking (kept for tests/API parity)
-export const KOKORO_CHUNK = { first: 180, rest: 380 } // on-device generation: shorter chunks start sooner and prefetch keeps up
+export const KOKORO_CHUNK = { first: 140, rest: 260 } // on-device generation is slower than realtime on many devices: small first chunk = fast start, modest rest = shorter waits when prefetch falls behind
 export const SPEECH_CHUNK = { first: 160, rest: 220 } // short utterances avoid browser 15-second cutoffs
 
 function charLen(words, s, e) {

@@ -60,10 +60,16 @@ export default function VoicePicker({ value, onSelect, onBeforePreview, browserV
         </button>
       </div>
 
+      {kokoro.status === 'ready' && (
+        <p className="mt-2 text-sm text-muted" role="status">
+          Voices ready.
+        </p>
+      )}
       {downloading && (
         <div className="mt-2" role="status">
           <p className="text-sm text-muted">
-            Downloading the free AI voice once (~90 MB){kokoro.progress != null ? ` — ${kokoro.progress}%` : '…'} It is cached after this.
+            {kokoro.preloading ? 'Preparing voices in the background' : 'Downloading the free AI voice once'} (~90 MB)
+            {kokoro.progress != null ? ` — ${kokoro.progress}%` : '…'} It is cached after this.
           </p>
           <div
             className="mt-1 h-1.5 overflow-hidden rounded-full bg-line"

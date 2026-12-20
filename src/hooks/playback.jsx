@@ -86,11 +86,26 @@ export function PlaybackProvider({ children }) {
   }, [pos, voice, voiceURI, rate, flush])
   useEffect(() => {
     const onHide = () => document.visibilityState === 'hidden' && flush()
+    // Back from a locked screen: if the OS paused audio while we were
+    // away, sync the UI to paused (position already saved) instead of
+    // showing a spinner/playing state over silence.
+    const onShow = () => {
+      if (document.visibilityState !== 'visible') return
+      const n = narratorRef.current
+      if (n.status === 'playing' && n.engine === 'ai' && n.ai.hasCurrent() && n.ai.audio.paused) {
+        n.resumable = true
+        n._setStatus('paused')
+      }
+    }
     document.addEventListener('visibilitychange', onHide)
+    document.addEventListener('visibilitychange', onShow)
     window.addEventListener('pagehide', flush)
+    window.addEventListener('pageshow', onShow)
     return () => {
       document.removeEventListener('visibilitychange', onHide)
+      document.removeEventListener('visibilitychange', onShow)
       window.removeEventListener('pagehide', flush)
+      window.removeEventListener('pageshow', onShow)
     }
   }, [flush])
   useEffect(() => {
