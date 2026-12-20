@@ -1,20 +1,32 @@
 @import "tailwindcss";
 
-/* Theme tokens. The active theme is set on <html data-theme="light|sepia|dark"> */
+/*
+ * Ruled Notebook theme (chosen by CJ from the UI options gallery).
+ * Cream paper, blue ruled lines, red margin line, spiral holes,
+ * handwriting accents, highlighter-yellow word highlight, ink-navy text.
+ * The reader stays clean paper: lines are an accent, never behind
+ * every paragraph, and body text stays highly readable.
+ * Active theme is set on <html data-theme="light|sepia|dark">:
+ * light = ruled notebook, sepia = aged notebook, dark = night notebook.
+ */
 :root,
 [data-theme="light"] {
-  --paper: #faf8f4;
-  --surface: #ffffff;
-  --ink: #1c1917;
-  --muted: #6b6459;
-  --line: #e4ddd0;
-  --accent: #0f766e;
+  --paper: #fdf6e3;
+  --surface: #fffdf4;
+  --ink: #21304a;
+  --muted: #5d6a80;
+  --line: #c9d6ea;
+  --accent: #2456a6;
   --accent-ink: #ffffff;
-  --soft: #eef5f3;
-  --mark: #fde68a;
-  --sentence: #e3f1ee;
-  --word: #9fdcd2;
+  --soft: #f3ecd4;
+  --mark: #ffe066;
+  --sentence: #fff3bf;
+  --word: #ffd93b;
   --danger: #b42318;
+  --rule: rgba(96, 140, 205, 0.28);
+  --margin: rgba(214, 69, 65, 0.55);
+  --hole: rgba(33, 48, 74, 0.16);
+  --tape: rgba(255, 224, 130, 0.55);
   color-scheme: light;
 }
 [data-theme="sepia"] {
@@ -27,24 +39,32 @@
   --accent-ink: #fffaf0;
   --soft: #ecdfc3;
   --mark: #f2c76a;
-  --sentence: #ead9b4;
-  --word: #e3bb6c;
+  --sentence: #f7e3ac;
+  --word: #eebd55;
   --danger: #9a2a14;
+  --rule: rgba(150, 115, 60, 0.25);
+  --margin: rgba(176, 72, 52, 0.5);
+  --hole: rgba(59, 47, 30, 0.16);
+  --tape: rgba(240, 205, 130, 0.55);
   color-scheme: light;
 }
 [data-theme="dark"] {
-  --paper: #14161a;
-  --surface: #1d2026;
-  --ink: #e8e6e1;
-  --muted: #a09d94;
-  --line: #2d3139;
-  --accent: #2dd4bf;
-  --accent-ink: #06201c;
-  --soft: #1a2a2a;
-  --mark: #6b5a14;
-  --sentence: #1f3b38;
-  --word: #1c6b61;
-  --danger: #ff8a7a;
+  --paper: #171c26;
+  --surface: #1f2634;
+  --ink: #e9e4d4;
+  --muted: #a8b0c0;
+  --line: #35405a;
+  --accent: #7fb0f0;
+  --accent-ink: #0d1626;
+  --soft: #273046;
+  --mark: #8a6d1c;
+  --sentence: #3d3520;
+  --word: #a8842a;
+  --danger: #ff9a8a;
+  --rule: rgba(127, 176, 240, 0.16);
+  --margin: rgba(255, 120, 110, 0.4);
+  --hole: rgba(233, 228, 212, 0.14);
+  --tape: rgba(255, 224, 130, 0.25);
   color-scheme: dark;
 }
 
@@ -60,6 +80,7 @@
   --color-danger: var(--danger);
   --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-hand: "Segoe Print", "Segoe Script", "Bradley Hand", "Comic Sans MS", cursive;
 }
 
 html {
@@ -70,9 +91,52 @@ html {
 body {
   margin: 0;
   font-family: var(--font-sans);
-  background: var(--paper);
   color: var(--ink);
   -webkit-tap-highlight-color: transparent;
+  /* Ruled paper: horizontal rules across the page. */
+  background-color: var(--paper);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 31px,
+    var(--rule) 31px,
+    var(--rule) 32px
+  );
+}
+/* Red margin line + punched spiral holes down the left edge. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: 22px;
+  pointer-events: none;
+  z-index: 1;
+  background-image:
+    linear-gradient(to right, transparent 20px, var(--margin) 20px, var(--margin) 22px, transparent 22px),
+    radial-gradient(circle at 10px 10px, var(--hole) 4.5px, transparent 5.5px);
+  background-size: 22px 100%, 22px 56px;
+  background-repeat: no-repeat, repeat-y;
+}
+@media (max-width: 480px) {
+  body::before {
+    width: 14px;
+    background-image:
+      linear-gradient(to right, transparent 12px, var(--margin) 12px, var(--margin) 14px, transparent 14px),
+      radial-gradient(circle at 6px 8px, var(--hole) 3.5px, transparent 4.5px);
+    background-size: 14px 100%, 14px 48px;
+  }
+}
+
+/* Handwriting accents: headings and labels only, never body text. */
+h1, h2, h3 {
+  font-family: var(--font-hand);
+  letter-spacing: 0.01em;
+}
+
+/* Cards and sheets read as taped-in paper notes. */
+section[class*="bg-surface"],
+section[class*="bg-soft"] {
+  box-shadow: 0 1px 2px rgba(33, 48, 74, 0.08), 0 6px 18px rgba(33, 48, 74, 0.07);
 }
 
 /* Visible keyboard focus everywhere */
@@ -92,7 +156,7 @@ button:disabled {
   opacity: 0.5;
 }
 
-/* Reading surface */
+/* Reading surface: clean cream paper, no rules behind paragraphs. */
 .reading {
   font-family: var(--font-serif);
   line-height: 1.75;
@@ -114,9 +178,17 @@ button:disabled {
 .reading [data-w].w-sent {
   background: var(--sentence);
 }
+/* Current word: translucent highlighter marker swipe. */
 .reading [data-w].w-now {
-  background: var(--word);
+  background: linear-gradient(
+    100deg,
+    transparent 0,
+    var(--word) 4%,
+    var(--word) 96%,
+    transparent 100%
+  );
   box-shadow: 0 0 0 2px var(--word);
+  border-radius: 2px 6px 3px 7px;
 }
 .reading [data-w].mark.w-sent {
   background: color-mix(in srgb, var(--mark) 70%, var(--sentence));
@@ -130,7 +202,7 @@ button:disabled {
   }
 }
 .reading ::selection {
-  background: color-mix(in srgb, var(--accent) 35%, transparent);
+  background: color-mix(in srgb, var(--word) 65%, transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {

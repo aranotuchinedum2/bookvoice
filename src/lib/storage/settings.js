@@ -47,4 +47,4 @@ export function useSettings() {
   )
 }
 
-export const THEME_COLORS = { light: '#faf8f4', sepia: '#f3e8d2', dark: '#16181d' }
+export const THEME_COLORS = { light: '#fdf6e3', sepia: '#f3e8d2', dark: '#171c26' }
