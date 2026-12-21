@@ -12,7 +12,20 @@ import { chunkPage, KOKORO_CHUNK, SPEECH_CHUNK } from '../text/chunker.js'
 import { AiPlayer } from './aiPlayer.js'
 import { SpeechPlayer, speechSupported } from './speechPlayer.js'
 
-const PREFETCH_AHEAD = 2
+const PREFETCH_AHEAD = 6 // keep the generation queue busy well ahead of playback
+const BUFFER_TARGET_SEC = 40 // audio seconds to bank before starting on a slow device
+const BUFFER_MAX_EXTRA_WAIT_MS = 25_000 // after the first chunk, never make the user wait longer than this
+const FAST_RATIO = 1.15 // generation at/below this multiple of realtime keeps up: start at once
+
+/** Pure buffer decision, exported for tests. */
+export function shouldStartNow({ readySeconds, targetSeconds, genRatio, extraWaitMs, firstReady, planExhausted }) {
+  if (!firstReady) return false
+  if (planExhausted) return true
+  if (genRatio != null && genRatio <= FAST_RATIO) return true
+  if (readySeconds >= targetSeconds) return true
+  return extraWaitMs >= BUFFER_MAX_EXTRA_WAIT_MS
+}
+export const bufferTargetSeconds = (rate) => Math.min(90, BUFFER_TARGET_SEC * Math.max(1, rate || 1))
 const WORDS_PER_SECOND = 2.6 // only used to approximate ±10 s when there is no audio to seek in
 
 export class Narrator {
@@ -260,6 +273,57 @@ export class Narrator {
       return this._fail(Object.assign(new Error('This browser has no built-in speech voice.'), { code: 'unsupported' }))
     }
     this._setStatus('loading')
+    if (this.engine === 'ai') this._bufferThenPlay(s)
+    else this._playIndex(0, s)
+  }
+
+  /**
+   * Buffer-ahead: on a device that generates slower than realtime, bank
+   * ~40s of audio before starting so playback doesn't stop-start every
+   * chunk. Fast devices (measured ratio <= 1.15) and cached books start
+   * as soon as the first chunk is ready. Extra wait is capped.
+   */
+  async _bufferThenPlay(s) {
+    const { voice, scope, rate } = this.settings
+    this._extendPlan(1 + PREFETCH_AHEAD)
+    for (let k = 0; k <= PREFETCH_AHEAD; k++) {
+      const ch = this.plan[k]
+      if (ch) this.ai.prefetch(ch, voice, scope)
+    }
+    const target = bufferTargetSeconds(rate)
+    let firstReadyAt = null
+    let sawPending = false
+    for (;;) {
+      if (s !== this.session) return
+      const first = this.plan[0]
+      if (!first) return this._finish(s)
+      const state = this.ai.peekState(first, voice)
+      if (state === 'missing' && sawPending) break // generation failed: let _playIndex surface the error
+      if (state === 'pending') sawPending = true
+      const firstReady = state === 'ready'
+      if (firstReady && firstReadyAt === null) firstReadyAt = Date.now()
+      const readySeconds = this.ai.bufferedSeconds(this.plan, 0, voice)
+      const planExhausted = this.planEnd && readySeconds > 0 && this.plan.every((ch) => this.ai.isReady(ch, voice))
+      this.events.onBuffer?.({ readySeconds: Math.round(readySeconds), targetSeconds: target, buffering: true })
+      if (
+        shouldStartNow({
+          readySeconds,
+          targetSeconds: target,
+          genRatio: this.ai.genRatio(),
+          extraWaitMs: firstReadyAt ? Date.now() - firstReadyAt : 0,
+          firstReady,
+          planExhausted,
+        })
+      )
+        break
+      // Wake as soon as any buffered chunk settles, not on a slow poll.
+      await Promise.race([
+        ...this.plan.slice(0, PREFETCH_AHEAD + 1).map((ch) => this.ai.whenSettled(ch, voice)),
+        new Promise((r) => setTimeout(r, 500)),
+      ])
+    }
+    if (s !== this.session) return
+    this.events.onBuffer?.({ readySeconds: Math.round(this.ai.bufferedSeconds(this.plan, 0, voice)), targetSeconds: target, buffering: false })
     this._playIndex(0, s)
   }
 
@@ -275,7 +339,11 @@ export class Narrator {
     const handlers = {
       onReady: () => s === this.session && this._prefetch(i),
       onStart: () => s === this.session && this._setStatus('playing'),
-      onWord: (w) => s === this.session && this._emitPos({ c: chunk.c, p: chunk.p, w }),
+      onWord: (w) => {
+        if (s !== this.session) return
+        this._emitPos({ c: chunk.c, p: chunk.p, w })
+        this._prefetch(i) // keep the queue topped up as playback advances
+      },
       onEnded: () => s === this.session && this._playIndex(i + 1, s),
       onError: (err) => s === this.session && this._fail(err),
     }

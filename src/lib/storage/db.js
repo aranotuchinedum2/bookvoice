@@ -5,9 +5,10 @@
 //   bookText   { id, chapters }                            -> the extracted text, loaded only when opened
 //   progress   per-book position (down to the word), voice, speed
 //   bookmarks / highlights / summaries                     -> indexed by bookId
+//   audioCache generated narration blobs, keyed by voice+text hash
 
 const DB_NAME = 'bookvoice'
-const DB_VERSION = 1
+const DB_VERSION = 2
 
 let dbPromise = null
 
@@ -21,13 +22,19 @@ export function openDb() {
     const req = indexedDB.open(DB_NAME, DB_VERSION)
     req.onupgradeneeded = () => {
       const db = req.result
-      const books = db.createObjectStore('books', { keyPath: 'id' })
-      books.createIndex('hash', 'hash', { unique: false })
-      db.createObjectStore('bookText', { keyPath: 'id' })
-      db.createObjectStore('progress', { keyPath: 'bookId' })
-      db.createObjectStore('bookmarks', { keyPath: 'id' }).createIndex('bookId', 'bookId')
-      db.createObjectStore('highlights', { keyPath: 'id' }).createIndex('bookId', 'bookId')
-      db.createObjectStore('summaries', { keyPath: 'key' }).createIndex('bookId', 'bookId')
+      const make = (name, opts, index) => {
+        if (db.objectStoreNames.contains(name)) return
+        const store = db.createObjectStore(name, opts)
+        if (index) store.createIndex(index, index, { unique: false })
+      }
+      make('books', { keyPath: 'id' }, 'hash')
+      make('bookText', { keyPath: 'id' })
+      make('progress', { keyPath: 'bookId' })
+      make('bookmarks', { keyPath: 'id' }, 'bookId')
+      make('highlights', { keyPath: 'id' }, 'bookId')
+      make('summaries', { keyPath: 'key' }, 'bookId')
+      // v2: generated Kokoro audio, so replays/reopens never regenerate.
+      make('audioCache', { keyPath: 'key' })
     }
     req.onsuccess = () => resolve(req.result)
     req.onerror = () => reject(req.error)

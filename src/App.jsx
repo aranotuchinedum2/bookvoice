@@ -37,6 +37,13 @@ function Shell() {
     return () => clearTimeout(t)
   }, [])
 
+  // Also warm on first interaction intent, in case idle hasn't fired yet.
+  useEffect(() => {
+    const warm = () => preloadKokoro()
+    window.addEventListener('pointerdown', warm, { once: true })
+    return () => window.removeEventListener('pointerdown', warm)
+  }, [])
+
   // Remember where the reader was, so if the phone discards the page while
   // the screen is locked, reopening lands back in the book (progress is
   // already saved continuously), never on a blank screen.

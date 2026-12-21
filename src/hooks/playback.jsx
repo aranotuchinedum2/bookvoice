@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { Narrator } from '../lib/audio/narrator.js'
 import { speechSupported } from '../lib/audio/speechPlayer.js'
 import { synthesizeKokoro } from '../lib/audio/kokoro.js'
+import { withAudioCache } from '../lib/audio/audioCache.js'
 import { validVoice, DEFAULT_VOICE } from '../lib/audio/voices.js'
 import { getSettings, updateSettings } from '../lib/storage/settings.js'
 import { getProgress, saveProgress, touchBook } from '../lib/storage/library.js'
@@ -24,6 +25,7 @@ export function PlaybackProvider({ children }) {
   const [book, setBook] = useState(null)
   const [pos, setPos] = useState({ c: 0, p: 0, w: 0 })
   const [status, setStatus] = useState('idle')
+  const [buffer, setBuffer] = useState(null) // {readySeconds,targetSeconds,buffering} while banking audio
   const [error, setError] = useState(null)
   const [notice, setNotice] = useState(null)
   const [voice, setVoiceState] = useState(() => validVoice(getSettings().defaultVoice))
@@ -39,9 +41,10 @@ export function PlaybackProvider({ children }) {
     narratorRef.current = new Narrator({
       getBook: () => bookRef.current,
       audio: new Audio(),
-      fetchAudio: synthesizeKokoro,
+      fetchAudio: withAudioCache(synthesizeKokoro),
       events: {
         onStatus: setStatus,
+        onBuffer: setBuffer,
         onPosition: setPos,
         onEnded: () => setNotice('You reached the end of the book.'),
         onError: (err) =>
@@ -252,6 +255,7 @@ export function PlaybackProvider({ children }) {
       book,
       pos,
       status,
+      buffer,
       error,
       notice,
       voice,
@@ -267,7 +271,7 @@ export function PlaybackProvider({ children }) {
       narrator,
       ...actions,
     }),
-    [book, pos, status, error, notice, voice, voiceURI, rate, sleepEndsAt, skippedFront, openBook, closeBook, narrator, actions],
+    [book, pos, status, buffer, error, notice, voice, voiceURI, rate, sleepEndsAt, skippedFront, openBook, closeBook, narrator, actions],
   )
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

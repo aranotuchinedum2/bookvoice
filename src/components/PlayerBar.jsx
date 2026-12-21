@@ -50,7 +50,7 @@ async function shareBook(book) {
 }
 
 export default function PlayerBar({ pb, expanded, onToggleExpanded, onBookmark, onHighlight, onOpenSettings }) {
-  const { status, chapter, page, pos, book, voice, rate, sleepEndsAt } = pb
+  const { status, buffer, chapter, page, pos, book, voice, rate, sleepEndsAt } = pb
   const active = status === 'playing' || status === 'loading'
   const left = useMinutesLeft(sleepEndsAt)
   const voiceLabel = voice === 'browser' ? 'Browser voice' : `${KOKORO_VOICES.find((v) => v.id === voice)?.label || voice} (free AI)`
@@ -67,7 +67,7 @@ export default function PlayerBar({ pb, expanded, onToggleExpanded, onBookmark, 
             {pageTotal > 1 ? ` (${pageNo}/${pageTotal})` : ''}{minsLeft != null ? ` · ~${minsLeft} min left` : ''}
           </span>
           <button onClick={onOpenSettings} className="min-h-8 shrink-0 underline decoration-dotted underline-offset-2">
-            {status === 'loading' ? 'Loading audio… · ' : ''}
+            {status === 'loading' ? (buffer?.buffering ? `Buffering… ${buffer.readySeconds}s ready · ` : 'Loading audio… · ') : ''}
             {voiceLabel}
           </button>
         </div>

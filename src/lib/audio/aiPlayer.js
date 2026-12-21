@@ -13,7 +13,7 @@
 // `isStale()` check that is re-evaluated after each await, so a late response can never start playing.
 import { wordAtFraction } from '../text/chunker.js'
 
-const MAX_CACHED = 6
+const MAX_CACHED = 14 // deep enough to hold the buffer-ahead window
 
 function makeSilentWavUrl() {
   const samples = 800
@@ -45,6 +45,7 @@ export class AiPlayer {
     this.unlocked = false
     this.raf = 0
     this.onExternalPause = null
+    this._genRatio = null // EMA of generation seconds per audio second (>1 = slower than realtime)
     audio.preload = 'auto'
     audio.preservesPitch = true
     audio.addEventListener('pause', () => {
@@ -80,11 +81,18 @@ export class AiPlayer {
     const existing = this.cache.get(key)
     if (existing) return existing
     const ctrl = new AbortController()
-    const entry = { key, ctrl, url: null, duration: null, done: false }
+    const entry = { key, ctrl, url: null, duration: null, done: false, startedAt: Date.now() }
     entry.promise = this.fetchAudio({ text: chunk.text, voice, scope, signal: ctrl.signal }).then(
       (blob) => {
         entry.url = URL.createObjectURL(blob)
         entry.done = true
+        // Learn how fast this device generates (cache hits are tagged and
+        // skipped). ~16 chars of narration per audio second.
+        const elapsed = (Date.now() - entry.startedAt) / 1000
+        if (!blob.fromCache) {
+          const ratio = elapsed / Math.max(1, chunk.text.length / 16)
+          this._genRatio = this._genRatio == null ? ratio : this._genRatio * 0.6 + ratio * 0.4
+        }
         return entry.url
       },
       (err) => {
@@ -108,6 +116,34 @@ export class AiPlayer {
 
   durationOf(chunk, voice) {
     return this.cache.get(AiPlayer.key(chunk, voice))?.duration ?? null
+  }
+
+  /** Generation seconds per audio second on this device, or null if unmeasured. */
+  genRatio() {
+    return this._genRatio
+  }
+
+  /** Settles when this chunk's generation settles (never rejects). */
+  whenSettled(chunk, voice) {
+    const e = this.cache.get(AiPlayer.key(chunk, voice))
+    return e ? e.promise.catch(() => {}) : Promise.resolve()
+  }
+
+  peekState(chunk, voice) {
+    const e = this.cache.get(AiPlayer.key(chunk, voice))
+    if (!e) return 'missing'
+    return e.done ? 'ready' : 'pending'
+  }
+
+  /** Seconds of ready audio from `from` through the plan (estimated until metadata loads). */
+  bufferedSeconds(plan, from, voice) {
+    let sec = 0
+    for (let i = from; i < plan.length; i++) {
+      const e = this.cache.get(AiPlayer.key(plan[i], voice))
+      if (!e?.done) break // buffer is only as good as its first gap
+      sec += e.duration && isFinite(e.duration) ? e.duration : plan[i].text.length / 16
+    }
+    return sec
   }
 
   _trim() {

@@ -38,6 +38,13 @@ function ensure() {
           }
         },
       })
+      // Warm-up: first inference pays WASM compile + phonemizer load.
+      // Pay it here, during preload, not on the user's first play press.
+      try {
+        await tts.generate('Hello.', { voice: 'af_heart' })
+      } catch {
+        /* a real generation will surface any real error plainly */
+      }
       self.postMessage({ type: 'ready' })
       return tts
     } catch (e) {
